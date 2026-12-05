@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <title>Oral Hygiene — short videos</title>
+    <meta
+      name="description"
+      content="Three two-minute explainers from the Oral Hygiene show: gums and blood sugar, dry mouth after 50, and the dental X-ray that spots stroke risk."
+    />
+    <meta property="og:title" content="Oral Hygiene — short videos" />
+    <meta property="og:image" content="https://twosmiles-podcasts.s3.amazonaws.com/oral-hygiene/videos/dental-gums-and-blood-sugar.jpg" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f5f5f2;
+        --dim: rgba(245, 245, 242, 0.72);
+        --chip: rgba(20, 20, 20, 0.55);
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        color: var(--ink);
+        font: 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        overscroll-behavior: none;
+      }
+      .feed {
+        height: 100dvh;
+        overflow-y: scroll;
+        scroll-snap-type: y mandatory;
+        scrollbar-width: none;
+      }
+      .feed::-webkit-scrollbar { display: none; }
+      .clip {
+        position: relative;
+        height: 100dvh;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      .clip video {
+        height: 100%;
+        width: 100%;
+        max-width: calc(100dvh * 9 / 16);
+        object-fit: contain;
+        background: #000;
+        cursor: pointer;
+      }
+      .meta {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 1.25rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+        max-width: calc(100dvh * 9 / 16);
+        margin: 0 auto;
+        background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+        pointer-events: none;
+      }
+      .meta .show { margin: 0 0 0.2rem; font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); }
+      .meta h2 { margin: 0; font-size: 1.15rem; font-weight: 650; }
+      .meta .count { margin: 0.25rem 0 0; font-size: 0.8rem; color: var(--dim); }
+      .progress {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        max-width: calc(100dvh * 9 / 16);
+        margin: 0 auto;
+        background: rgba(255, 255, 255, 0.18);
+      }
+      .progress span { display: block; height: 100%; width: 0; background: var(--ink); }
+      .paused-glyph {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      .clip.paused .paused-glyph { opacity: 1; }
+      .paused-glyph svg { width: 72px; height: 72px; fill: rgba(255, 255, 255, 0.85); filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.6)); }
+      .sound {
+        position: fixed;
+        top: calc(0.9rem + env(safe-area-inset-top));
+        right: 0.9rem;
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.5rem 0.8rem;
+        border: 0;
+        border-radius: 999px;
+        background: var(--chip);
+        color: var(--ink);
+        font: inherit;
+        font-size: 0.9rem;
+        backdrop-filter: blur(6px);
+        cursor: pointer;
+      }
+      .sound svg { width: 18px; height: 18px; fill: currentColor; }
+      .home {
+        position: fixed;
+        top: calc(0.9rem + env(safe-area-inset-top));
+        left: 0.9rem;
+        z-index: 2;
+        padding: 0.5rem 0.8rem;
+        border-radius: 999px;
+        background: var(--chip);
+        color: var(--ink);
+        font-size: 0.9rem;
+        text-decoration: none;
+        backdrop-filter: blur(6px);
+      }
+      .sound:focus-visible, .home:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+      @media (prefers-reduced-motion: reduce) { .feed { scroll-behavior: auto; } }
+    </style>
+  </head>
+  <body>
+    <a class="home" href="../">Oral Hygiene</a>
+    <button class="sound" id="sound" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path id="sound-icon" d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z" /></svg>
+      <span id="sound-label">Tap for sound</span>
+    </button>
+    <main class="feed" id="feed" aria-label="Oral Hygiene videos: swipe up for the next one"></main>
+
+    <script>
+      const BASE = "https://twosmiles-podcasts.s3.amazonaws.com/oral-hygiene/videos/";
+      const CLIPS = [
+        { id: "dental-gums-and-blood-sugar", title: "Your gums and your blood sugar" },
+        { id: "dental-dry-mouth", title: "Dry mouth after 50" },
+        { id: "dental-xray-stroke", title: "The dental X-ray that spots stroke risk" },
+      ];
+      const MUTED_ICON = "M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z";
+      const SOUND_ICON = "M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z";
+
+      const feed = document.getElementById("feed");
+      const soundButton = document.getElementById("sound");
+      let muted = true;
+
+      const sections = CLIPS.map((clip, index) => {
+        const section = document.createElement("section");
+        section.className = "clip";
+        section.id = clip.id;
+        section.setAttribute("aria-label", `${clip.title}, video ${index + 1} of ${CLIPS.length}`);
+        section.innerHTML = `
+          <video playsinline muted loop preload="${index === 0 ? "auto" : "metadata"}"
+                 poster="${BASE}${clip.id}.jpg" src="${BASE}${clip.id}.mp4"></video>
+          <div class="paused-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></div>
+          <div class="meta">
+            <p class="show">Oral Hygiene</p>
+            <h2></h2>
+            <p class="count">${index + 1} / ${CLIPS.length}${index < CLIPS.length - 1 ? " · swipe up for the next" : ""}</p>
+          </div>
+          <div class="progress"><span></span></div>`;
+        section.querySelector("h2").textContent = clip.title;
+        const video = section.querySelector("video");
+        const bar = section.querySelector(".progress span");
+        video.addEventListener("timeupdate", () => {
+          bar.style.width = `${(video.currentTime / (video.duration || 1)) * 100}%`;
+        });
+        video.addEventListener("click", () => (video.paused ? play(video) : video.pause()));
+        video.addEventListener("pause", () => section.classList.add("paused"));
+        video.addEventListener("play", () => section.classList.remove("paused"));
+        feed.append(section);
+        return section;
+      });
+
+      function play(video) {
+        video.muted = muted;
+        video.play().catch(() => video.closest(".clip").classList.add("paused"));
+      }
+
+      // The clip that fills the screen plays; every other one pauses and goes back to its start.
+      let current = null;
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const video = entry.target.querySelector("video");
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+              current = video;
+              history.replaceState(null, "", `#${entry.target.id}`);
+              play(video);
+            } else if (!video.paused) {
+              video.pause();
+              video.currentTime = 0;
+            }
+          }
+        },
+        { root: feed, threshold: [0.6] },
+      );
+      sections.forEach((section) => observer.observe(section));
+
+      soundButton.addEventListener("click", () => {
+        muted = !muted;
+        document.querySelectorAll("video").forEach((video) => (video.muted = muted));
+        if (current && current.paused) play(current);
+        soundButton.setAttribute("aria-pressed", String(!muted));
+        document.getElementById("sound-icon").setAttribute("d", muted ? MUTED_ICON : SOUND_ICON);
+        document.getElementById("sound-label").textContent = muted ? "Tap for sound" : "Sound on";
+      });
+
+      // Desktop: arrow keys, j/k and the space bar move between clips or pause.
+      document.addEventListener("keydown", (event) => {
+        const at = sections.findIndex((section) => section.querySelector("video") === current);
+        const go = (to) => sections[Math.max(0, Math.min(sections.length - 1, to))].scrollIntoView({ behavior: "smooth" });
+        if (event.key === "ArrowDown" || event.key === "j") { event.preventDefault(); go(at + 1); }
+        if (event.key === "ArrowUp" || event.key === "k") { event.preventDefault(); go(at - 1); }
+        if (event.key === " " && current) { event.preventDefault(); current.paused ? play(current) : current.pause(); }
+      });
+
+      // A link to one clip (#dental-dry-mouth) opens on it.
+      const start = document.getElementById(location.hash.slice(1));
+      if (start) start.scrollIntoView();
+    </script>
+  </body>
+</html>
