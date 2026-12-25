@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e4034">
+  <title>A gift for JF</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --pine: #1e4034;
+      --berry: #a92f2b;
+      --snow: #edf2ee;
+      --card: #fffdf8;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--snow);
+      color: var(--pine);
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 1.2rem;
+      line-height: 1.4;
+      display: grid;
+      place-items: center;
+      padding: 2rem 1.25rem;
+    }
+
+    html.wrapped, html.wrapped body, html.opening, html.opening body { overflow: hidden; }
+
+    main {
+      width: 100%;
+      max-width: 26rem;
+      display: grid;
+      justify-items: center;
+      gap: 2.5rem;
+      text-align: center;
+    }
+
+    /* The tag sits on the paper, then settles above the gift. */
+    .tag {
+      position: relative;
+      z-index: 3;
+      width: min(17rem, 100%);
+      padding: 2.6rem 1.5rem 1.4rem;
+      background: var(--card);
+      clip-path: polygon(18% 0, 82% 0, 100% 2.6rem, 100% 100%, 0 100%, 0 2.6rem);
+      text-align: left;
+    }
+    .tag-wrap {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      justify-items: center;
+      width: 100%;
+      filter: drop-shadow(0 3px 6px rgb(10 30 22 / .3));
+      pointer-events: none;
+      transition: transform 1.1s cubic-bezier(.3, .8, .3, 1);
+    }
+    .tag::before {
+      content: "";
+      position: absolute;
+      top: .85rem;
+      left: 50%;
+      width: 1rem;
+      height: 1rem;
+      margin-left: -.5rem;
+      border-radius: 50%;
+      background: var(--snow);
+      border: 3px solid var(--berry);
+      transition: background .6s;
+    }
+    html.wrapped .tag::before { background: var(--pine); }
+    .tag dl { display: grid; grid-template-columns: auto 1fr; column-gap: .6rem; }
+    .tag dt { font-style: italic; }
+    .tag dd { font-weight: 500; }
+    .tag p { margin-top: .7rem; font-size: 1.35rem; line-height: 1.25; font-style: italic; color: var(--berry); }
+
+    .gift { width: 100%; display: grid; justify-items: center; gap: 1.4rem; }
+    h1 { font-size: clamp(2.8rem, 13vw, 4rem); font-weight: 500; line-height: 1.05; }
+    h1:focus { outline: none; }
+    audio { width: 100%; }
+    .gift a {
+      color: var(--pine);
+      padding: .6rem .3rem;
+      text-decoration-color: var(--berry);
+      text-decoration-thickness: 2px;
+      text-underline-offset: .25em;
+    }
+    @media (hover: hover) { .gift a:hover { color: var(--berry); } }
+    .gift a:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; }
+
+    #paper {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: none;
+      cursor: grab;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #paper:active { cursor: grabbing; }
+    #paper:focus-visible { outline: 4px solid var(--card); outline-offset: -10px; }
+    #paper canvas { display: block; width: 100%; height: 100%; }
+    #paper span {
+      position: absolute;
+      left: 50%;
+      bottom: max(2rem, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      padding: .3rem 1.1rem .4rem;
+      color: var(--card);
+      font: italic 1.25rem/1.3 'EB Garamond', Georgia, serif;
+      white-space: nowrap;
+      transition: opacity .3s;
+    }
+    html.opening #paper { pointer-events: none; }
+    html.opening #paper span { opacity: 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tag-wrap { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="tag-wrap" id="tag">
+      <div class="tag">
+        <dl>
+          <dt>To</dt><dd>JF</dd>
+          <dt>From</dt><dd>CF</dd>
+        </dl>
+        <p>May your year be full of lively music!</p>
+      </div>
+    </div>
+
+    <div class="gift" id="gift">
+      <h1 id="title" tabindex="-1">JeFf's Jig</h1>
+      <audio controls preload="metadata" aria-label="JeFf's Jig"
+        src="https://twosmiles-podcasts.s3.amazonaws.com/jigs-and-reels/jeffs-jig.mp3"></audio>
+      <a href="https://twosmiles-podcasts.s3.amazonaws.com/jigs-and-reels/jeffs-jig.pdf"
+        target="_blank" rel="noopener">View the sheet music (PDF)</a>
+    </div>
+  </main>
+
+  <!-- The paper is added by script, so without JavaScript the gift is simply open. -->
+  <script>
+    (() => {
+      const TEARS = 4;
+      const root = document.documentElement;
+      const tag = document.getElementById("tag");
+      const gift = document.getElementById("gift");
+      const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+      const paper = document.createElement("button");
+      paper.id = "paper";
+      paper.type = "button";
+      const canvas = document.createElement("canvas");
+      const hint = document.createElement("span");
+      hint.textContent = "Tear the paper";
+      paper.append(canvas, hint);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const sheet = document.createElement("canvas"); // the untorn paper
+      const rips = []; // each: [{ x, y, a, b }], a and b are the roughness of each edge
+      let W = 0, H = 0, scale = 1, opening = false;
+
+      // ── Drawing the paper ──────────────────────────────────────────────
+      function sprig(c) {
+        c.strokeStyle = "#5f8a72";
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(0, 20);
+        c.lineTo(0, -20);
+        for (let y = -14; y <= 12; y += 6.5) {
+          const reach = 6 + (y + 14) * 0.28;
+          c.moveTo(-reach, y + reach * 0.75);
+          c.lineTo(0, y);
+          c.lineTo(reach, y + reach * 0.75);
+        }
+        c.stroke();
+      }
+
+      // Three beamed quavers, the beat of a jig, with berries for note heads.
+      function berries(c) {
+        c.strokeStyle = "#d9c08a";
+        c.lineWidth = 1.6;
+        c.beginPath();
+        for (const x of [-13, 0, 13]) {
+          c.moveTo(x + 4, 11 - x * 0.15);
+          c.lineTo(x + 4, -12 - x * 0.15);
+        }
+        c.stroke();
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(-9.8, -10);
+        c.lineTo(17.8, -14);
+        c.stroke();
+        c.fillStyle = "#c8473f";
+        for (const x of [-13, 0, 13]) {
+          c.beginPath();
+          c.arc(x, 11 - x * 0.15, 4.8, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      function drawSheet() {
+        sheet.width = canvas.width;
+        sheet.height = canvas.height;
+        const c = sheet.getContext("2d");
+        c.scale(scale, scale);
+        c.fillStyle = "#1e4034";
+        c.fillRect(0, 0, W, H);
+        c.lineCap = "round";
+        const dx = 84, dy = 74;
+        const words = hint.getBoundingClientRect(); // leave the paper plain behind the hint
+        for (let row = 0; row * dy < H + dy; row++) {
+          for (let col = 0; col * dx < W + dx; col++) {
+            const x = col * dx + (row % 2 ? dx / 2 : 0), y = row * dy + 20;
+            if (x > words.left - 12 && x < words.right + 12 && y > words.top - 20 && y < words.bottom + 20) continue;
+            c.save();
+            c.translate(x, y);
+            c.rotate(((row * 5 + col * 3) % 7 - 3) * 0.11);
+            ((row + col) % 2 ? sprig : berries)(c);
+            c.restore();
+          }
+        }
+      }
+
+      // ── Drawing the rips ───────────────────────────────────────────────
+      const rough = () => Math.random() * 2 - 1;
+
+      function ripShape(points, extra) {
+        const n = points.length - 1;
+        const length = Math.hypot(points[n].x - points[0].x, points[n].y - points[0].y);
+        const half = Math.min(30, 6 + length * 0.07);
+        const left = [], right = [];
+        points.forEach((p, i) => {
+          const before = points[Math.max(0, i - 2)], after = points[Math.min(n, i + 2)];
+          const d = Math.hypot(after.x - before.x, after.y - before.y) || 1;
+          const nx = -(after.y - before.y) / d, ny = (after.x - before.x) / d;
+          const w = half * Math.pow(Math.sin((Math.PI * i) / n), 0.6);
+          const l = w + p.a * 3 + extra * (1 + p.b * 0.45);
+          const r = w + p.b * 3 + extra * (1 + p.a * 0.45);
+          left.push([p.x + nx * l, p.y + ny * l]);
+          right.unshift([p.x - nx * r, p.y - ny * r]);
+        });
+        const shape = new Path2D();
+        left.concat(right).forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
+        shape.closePath();
+        return shape;
+      }
+
+      function draw(shade = true) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(sheet, 0, 0);
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        const torn = rips.filter((r) => r.length > 2);
+        ctx.fillStyle = "#f3eee2"; // the white core of the paper
+        for (const r of torn) ctx.fill(ripShape(r, 4.5));
+        ctx.globalCompositeOperation = "destination-out";
+        for (const r of torn) ctx.fill(ripShape(r, 0));
+        if (shade) {
+          ctx.globalCompositeOperation = "destination-over";
+          ctx.fillStyle = "rgb(12 32 24 / .22)";
+          ctx.fillRect(0, 0, W, H);
+        }
+        ctx.globalCompositeOperation = "source-over";
+      }
+
+      let queued = false;
+      function redraw() {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          if (!opening) draw();
+        });
+      }
+
+      // ── Tearing ────────────────────────────────────────────────────────
+      const STEP = 9;
+
+      function extend(rip, x, y) {
+        const last = rip[rip.length - 1];
+        const d = Math.hypot(x - last.x, y - last.y);
+        const steps = Math.floor(d / STEP);
+        for (let i = 1; i <= steps; i++) {
+          const t = (i * STEP) / d;
+          rip.push({ x: last.x + (x - last.x) * t, y: last.y + (y - last.y) * t, a: rough(), b: rough() });
+        }
+      }
+
+      const span = (rip) => {
+        const end = rip[rip.length - 1];
+        return Math.hypot(end.x - rip[0].x, end.y - rip[0].y);
+      };
+
+      // For a tap or a key press: a rip through one spot, each at a new angle.
+      function ripThrough(x, y) {
+        const angle = [-0.5, 0.75, -1.15, 0.2][rips.length % 4];
+        const reach = Math.min(W, H) * 0.3;
+        const dx = Math.cos(angle) * reach, dy = Math.sin(angle) * reach;
+        const rip = [{ x: x - dx, y: y - dy, a: rough(), b: rough() }];
+        extend(rip, x + dx, y + dy);
+        return rip;
+      }
+
+      function finishTear() {
+        const left = TEARS - rips.length;
+        if (left <= 0) return open();
+        paper.setAttribute("aria-label", `Tear the paper: ${left} ${left === 1 ? "tear" : "tears"} to go`);
+        redraw();
+      }
+
+      let dragging = null; // { id, rip }
+      let tornByPointer = false;
+
+      paper.addEventListener("pointerdown", (e) => {
+        tornByPointer = false;
+        if (opening || dragging || e.button !== 0) return;
+        dragging = { id: e.pointerId, rip: [{ x: e.clientX, y: e.clientY, a: rough(), b: rough() }] };
+        rips.push(dragging.rip);
+        paper.setPointerCapture(e.pointerId);
+      });
+
+      paper.addEventListener("pointermove", (e) => {
+        if (!dragging || e.pointerId !== dragging.id) return;
+        extend(dragging.rip, e.clientX, e.clientY);
+        redraw();
+      });
+
+      paper.addEventListener("pointerup", (e) => {
+        if (!dragging || e.pointerId !== dragging.id) return;
+        const { rip } = dragging;
+        dragging = null;
+        tornByPointer = true;
+        if (span(rip) < 50) {
+          rips.pop();
+          rips.push(ripThrough(rip[0].x, rip[0].y));
+        }
+        finishTear();
+      });
+
+      paper.addEventListener("pointercancel", (e) => {
+        if (!dragging || e.pointerId !== dragging.id) return;
+        dragging = null;
+        rips.pop();
+        redraw();
+      });
+
+      // Holding a key down is one tear, not four.
+      paper.addEventListener("keydown", (e) => { if (e.repeat) e.preventDefault(); });
+
+      // Keyboards and screen readers click without a pointer.
+      paper.addEventListener("click", () => {
+        if (tornByPointer) { tornByPointer = false; return; }
+        if (opening || dragging) return;
+        const [fx, fy] = [[0.3, 0.2], [0.7, 0.75], [0.7, 0.25], [0.35, 0.75]][rips.length % 4];
+        rips.push(ripThrough(W * fx, H * fy));
+        finishTear();
+      });
+
+      // ── The last tear takes all the paper off ──────────────────────────
+      // Every rip becomes a ragged cut right across the sheet. A piece of paper
+      // is whatever lies on one particular side of each cut.
+      function cutAcross(rip) {
+        const a = rip[0], b = rip[rip.length - 1];
+        const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        const ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
+        const far = (W + H) * 2;
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        const edge = [];
+        for (let s = -far; s <= far; s += 14) {
+          const j = rough() * 4;
+          edge.push([mx + ux * s - uy * j, my + uy * s + ux * j]);
+        }
+        const sides = [1, -1].map((side) => {
+          const shape = new Path2D();
+          edge.forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
+          for (const s of [far, -far]) {
+            shape.lineTo(mx + ux * s - uy * far * side, my + uy * s + ux * far * side);
+          }
+          shape.closePath();
+          return shape;
+        });
+        return { sides, sideOf: (x, y) => ((y - my) * ux - (x - mx) * uy >= 0 ? 0 : 1) };
+      }
+
+      function piecesOf(cuts) {
+        const found = new Map();
+        for (let i = 0.5; i < 40; i++) {
+          for (let j = 0.5; j < 40; j++) {
+            const x = (i / 40) * W, y = (j / 40) * H;
+            const key = cuts.map((c) => c.sideOf(x, y)).join("");
+            const p = found.get(key) || { key, x: 0, y: 0, n: 0 };
+            p.x += x; p.y += y; p.n++;
+            found.set(key, p);
+          }
+        }
+        return [...found.values()].map((p) => {
+          const x = p.x / p.n, y = p.y / p.n;
+          return {
+            x, y,
+            clips: cuts.map((c, i) => c.sides[p.key[i]]),
+            vx: ((x - W / 2) / W) * 900 + rough() * 60,
+            vy: -180 - Math.random() * 220,
+            spin: rough() * 1.3,
+            delay: Math.random() * 0.12,
+          };
+        });
+      }
+
+      function open() {
+        opening = true;
+        root.classList.replace("wrapped", "opening");
+        tag.style.transform = "";
+        gift.inert = false;
+
+        if (reducedMotion.matches) return done();
+
+        draw(false);
+        const torn = document.createElement("canvas");
+        torn.width = canvas.width;
+        torn.height = canvas.height;
+        torn.getContext("2d").drawImage(canvas, 0, 0);
+        const pieces = piecesOf(rips.map(cutAcross));
+        const gravity = Math.max(1900, H * 2.2);
+        let start = null;
+
+        requestAnimationFrame(function fall(now) {
+          start ??= now;
+          const time = (now - start) / 1000;
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (const p of pieces) {
+            const t = Math.max(0, time - p.delay);
+            ctx.save();
+            ctx.scale(scale, scale);
+            ctx.translate(p.x + p.vx * t, p.y + p.vy * t + (gravity * t * t) / 2);
+            ctx.rotate(p.spin * t);
+            ctx.translate(-p.x, -p.y);
+            for (const clip of p.clips) ctx.clip(clip);
+            ctx.drawImage(torn, 0, 0, W, H);
+            ctx.restore();
+          }
+          if (time < 1.7) requestAnimationFrame(fall);
+          else done();
+        });
+      }
+
+      function done() {
+        paper.remove();
+        removeEventListener("resize", fit);
+        root.classList.remove("opening");
+        document.getElementById("title").focus({ preventScroll: true });
+      }
+
+      // ── Fitting the paper to the window ────────────────────────────────
+      function fit() {
+        if (opening) return;
+        const w = innerWidth, h = innerHeight;
+        for (const rip of rips) for (const p of rip) { p.x *= w / W; p.y *= h / H; }
+        W = w;
+        H = h;
+        scale = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * scale);
+        canvas.height = Math.round(H * scale);
+        drawSheet();
+        draw();
+        centreTag();
+      }
+
+      function centreTag() {
+        if (opening) return;
+        tag.style.transition = "none";
+        tag.style.transform = "";
+        const box = tag.getBoundingClientRect();
+        tag.style.transform =
+          `translate(${innerWidth / 2 - box.left - box.width / 2}px, ${innerHeight / 2 - box.top - box.height / 2}px) rotate(-3deg)`;
+        tag.getBoundingClientRect();
+        tag.style.transition = "";
+      }
+
+      root.classList.add("wrapped");
+      gift.inert = true;
+      paper.setAttribute("aria-label", `Tear the paper: ${TEARS} tears to go`);
+      document.body.append(paper);
+      scrollTo(0, 0);
+      fit();
+      addEventListener("resize", fit);
+      document.fonts?.ready.then(fit);
+    })();
+  </script>
+</body>
+</html>
